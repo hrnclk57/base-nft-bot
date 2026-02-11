@@ -1,0 +1,162 @@
+<% layout('layouts/main') %>
+<%
+user = { authenticated: true }
+%>
+
+<style>
+.contract-card { background: white; border-radius: 10px; padding: 20px; margin-bottom: 15px; border: 2px solid #e2e8f0; }
+.contract-address { font-family: monospace; background: #f7fafc; padding: 8px 12px; border-radius: 5px; word-break: break-all; }
+.contract-badge { padding: 5px 10px; border-radius: 5px; font-size: 12px; }
+.badge-pending { background: #e2e8f0; color: #4a5568; }
+.badge-scanned { background: #c6f6d5; color: #22543d; }
+.preview-card { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; border-radius: 10px; margin-top: 20px; display: none; }
+.preview-card.show { display: block; }
+.preview-icon { font-size: 48px; margin-bottom: 10px; }
+.preview-name { font-size: 24px; font-weight: bold; margin-bottom: 10px; }
+.preview-detail { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.2); }
+</style>
+
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 15px;">
+    <h2 style="color: #4a5568;">📝 Manuel NFT Kontratı Ekle</h2>
+    <a href="/admin/dashboard" class="btn" style="background: #6b46c1;">📊 Dashboard</a>
+</div>
+
+<% if (locals.success) { %><div class="alert alert-success"><%= success %></div><% } %>
+<% if (locals.error) { %><div class="alert alert-error"><%= error %></div><% } %>
+
+<div class="card">
+    <h3 style="margin-bottom: 20px;">➕ Yeni Kontrat Ekle</h3>
+    <form id="addContractForm" action="/contracts/add" method="POST">
+        <div class="form-group">
+            <label>NFT Kontrat Adresi (CA) *</label>
+            <input type="text" id="contractAddress" name="contractAddress" placeholder="0x1234...5678" pattern="^0x[a-fA-F0-9]{40}$" title="Geçerli bir Ethereum adresi girin (0x ile başlayan 42 karakter)" required>
+        </div>
+        <div class="form-row" style="display: flex; gap: 15px; margin-bottom: 20px; flex-wrap: wrap;">
+            <div class="form-group" style="flex:1; min-width:250px;">
+                <label>Ağ Seçimi *</label>
+                <select id="networkSelect" name="networkId" required>
+                    <option value="active">✅ Aktif Ağ (<%= activeNetwork?.name || 'Base' %>)</option>
+                    <option value="" disabled>──────────</option>
+                    <% if (networks && networks.length > 0) { %>
+                        <% networks.forEach(network => { %>
+                            <option value="<%= network.id %>"><%= network.icon || '🔧' %> <%= network.name %> (Chain ID: <%= network.chainId %>)</option>
+                        <% }) %>
+                    <% } %>
+                </select>
+            </div>
+            <div class="form-group" style="flex:1; min-width:250px;">
+                <label>Özel İsim (Opsiyonel)</label>
+                <input type="text" id="customName" name="customName" placeholder="Ör: Nadir NFT Koleksiyonu">
+                <small style="color: #718096;">Boş bırakırsanız kontrattan otomatik alınır</small>
+            </div>
+        </div>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            <button type="button" id="checkContractBtn" class="btn" style="background: #718096;">🔍 Kontratı Kontrol Et</button>
+            <button type="submit" id="submitBtn" class="btn" disabled>📥 Kontratı Ekle</button>
+        </div>
+    </form>
+    <div id="previewCard" class="preview-card">
+        <div id="previewIcon" class="preview-icon">🖼️</div>
+        <div id="previewName" class="preview-name">NFT İsmi</div>
+        <div id="previewDetails"></div>
+    </div>
+</div>
+
+<div class="card">
+    <h3 style="margin-bottom: 20px;">📋 Manuel Eklenen Kontratlar</h3>
+    <% if (contracts && contracts.length > 0) { %>
+        <div class="desktop-only">
+            <div class="table-responsive">
+                <table>
+                    <thead><tr><th>Ağ</th><th>İsim</th><th>Kontrat Adresi</th><th>Durum</th><th>Eklenme</th><th>Son Tarama</th><th>İşlemler</th></tr></thead>
+                    <tbody>
+                        <% contracts.slice().reverse().forEach(contract => { %>
+                            <tr>
+                                <td><span style="font-size:18px;"><%= contract.networkIcon || '🔵' %></span> <%= contract.networkName %></td>
+                                <td><%= contract.customName || contract.nftInfo?.name || 'İsimsiz' %></td>
+                                <td><%= contract.contractAddress.substring(0,8) %>...<%= contract.contractAddress.substring(36) %></td>
+                                <td><span class="contract-badge badge-<%= contract.status || 'pending' %>"><%= contract.status === 'scanned' ? '✅ Tarandı' : '⏳ Beklemede' %></span></td>
+                                <td><%= new Date(contract.addedAt).toLocaleDateString('tr-TR') %></td>
+                                <td><%= contract.lastScan ? new Date(contract.lastScan).toLocaleDateString('tr-TR') : '-' %></td>
+                                <td>
+                                    <div style="display:flex; gap:5px;">
+                                        <form action="/contracts/scan/<%= contract._id %>" method="POST"><button type="submit" class="btn" style="padding:5px 10px; background:#38a169;">🔄 Tara</button></form>
+                                        <form action="/contracts/delete/<%= contract._id %>" method="POST" onsubmit="return confirm('Bu kontratı silmek istediğinize emin misiniz?');"><button type="submit" class="btn btn-danger" style="padding:5px 10px;">🗑️ Sil</button></form>
+                                    </div>
+                                </td>
+                            </tr>
+                        <% }) %>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="mobile-only">
+            <% contracts.slice().reverse().forEach(contract => { %>
+                <div class="contract-card">
+                    <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
+                        <span style="font-size:20px;"><%= contract.networkIcon || '🔵' %> <%= contract.networkName %></span>
+                        <span class="contract-badge badge-<%= contract.status || 'pending' %>"><%= contract.status === 'scanned' ? '✅' : '⏳' %></span>
+                    </div>
+                    <div style="font-weight:bold; margin-bottom:10px;"><%= contract.customName || contract.nftInfo?.name || 'İsimsiz NFT' %></div>
+                    <div class="contract-address" style="font-size:11px; margin-bottom:15px;"><%= contract.contractAddress %></div>
+                    <div style="display:flex; justify-content:space-between; margin-bottom:15px; color:#718096; font-size:12px;">
+                        <span>Eklenme: <%= new Date(contract.addedAt).toLocaleDateString('tr-TR') %></span>
+                        <span>Scan: <%= contract.scanCount || 0 %></span>
+                    </div>
+                    <div style="display:flex; gap:10px;">
+                        <form action="/contracts/scan/<%= contract._id %>" method="POST" style="flex:1;"><button type="submit" class="btn" style="width:100%; background:#38a169;">🔄 Tekrar Tara</button></form>
+                        <form action="/contracts/delete/<%= contract._id %>" method="POST" style="flex:1;" onsubmit="return confirm('Bu kontratı silmek istediğinize emin misiniz?');"><button type="submit" class="btn btn-danger" style="width:100%;">🗑️ Sil</button></form>
+                    </div>
+                </div>
+            <% }) %>
+        </div>
+    <% } else { %>
+        <div style="text-align:center; padding:60px 20px; color:#718096;">
+            <span style="font-size:64px; display:block; margin-bottom:20px;">📭</span>
+            <h3 style="margin-bottom:10px;">Henüz Manuel Kontrat Eklenmemiş</h3>
+            <p>Yukarıdaki formu kullanarak NFT kontratı ekleyebilirsiniz.</p>
+        </div>
+    <% } %>
+</div>
+
+<script>
+document.getElementById('checkContractBtn').addEventListener('click', async function() {
+    const contractAddress = document.getElementById('contractAddress').value;
+    const networkId = document.getElementById('networkSelect').value;
+    const submitBtn = document.getElementById('submitBtn');
+    const previewCard = document.getElementById('previewCard');
+    if (!contractAddress) { alert('Lütfen bir kontrat adresi girin!'); return; }
+    if (!contractAddress.match(/^0x[a-fA-F0-9]{40}$/)) { alert('Geçerli bir Ethereum adresi girin (0x ile başlayan 42 karakter)!'); return; }
+    previewCard.classList.remove('show');
+    submitBtn.disabled = true;
+    try {
+        const response = await fetch('/contracts/info', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ contractAddress, networkId })
+        });
+        const data = await response.json();
+        if (data.success) {
+            document.getElementById('previewIcon').textContent = data.isFree ? '🆓' : '💰';
+            document.getElementById('previewName').textContent = data.name || 'NFT Koleksiyonu';
+            let detailsHtml = '';
+            detailsHtml += `<div class="preview-detail"><span>Ağ</span><span><strong>${data.networkIcon || ''} ${data.networkName}</strong></span></div>`;
+            detailsHtml += `<div class="preview-detail"><span>Chain ID</span><span><strong>${data.chainId}</strong></span></div>`;
+            detailsHtml += `<div class="preview-detail"><span>Mint Fiyatı</span><span><strong>${data.isFree ? 'ÜCRETSİZ ✅' : data.mintPrice + ' ETH'}</strong></span></div>`;
+            detailsHtml += `<div class="preview-detail"><span>Cüzdan Limiti</span><span><strong>${data.maxPerWallet === '∞' ? 'Sınırsız' : data.maxPerWallet}</strong></span></div>`;
+            detailsHtml += `<div class="preview-detail"><span>Toplam Arz</span><span><strong>${data.maxSupply || 'Sınırsız'}</strong></span></div>`;
+            detailsHtml += `<div class="preview-detail"><span>Mintlenen</span><span><strong>${data.mintedSupply || 0}</strong></span></div>`;
+            document.getElementById('previewDetails').innerHTML = detailsHtml;
+            previewCard.classList.add('show');
+            if (data.isFree && data.hasLimit && data.maxPerWallet !== '∞') submitBtn.disabled = false;
+        } else { alert('❌ ' + (data.error || 'Kontrat bilgisi alınamadı')); }
+    } catch (error) { alert('❌ Hata: ' + error.message); }
+});
+document.getElementById('addContractForm').addEventListener('submit', function(e) {
+    if (document.getElementById('submitBtn').disabled) { e.preventDefault(); alert('❌ Lütfen önce kontratı kontrol edin!'); }
+});
+document.getElementById('contractAddress').addEventListener('input', function(e) {
+    let value = e.target.value;
+    if (value && !value.startsWith('0x')) e.target.value = '0x' + value.replace(/^0x/i, '');
+});
+</script>

@@ -1,0 +1,257 @@
+<% layout('layouts/main') %>
+<%
+user = { authenticated: true }
+%>
+
+<style>
+.balance-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 15px;
+    margin-bottom: 20px;
+}
+.balance-card {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-radius: 12px;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+}
+.balance-card.eth { background: linear-gradient(135deg, #627EEA 0%, #4C6B9E 100%); }
+.balance-card.weth { background: linear-gradient(135deg, #9B87F8 0%, #6B5B9E 100%); }
+.balance-icon { font-size: 32px; margin-bottom: 10px; }
+.balance-label {
+    font-size: 14px;
+    opacity: 0.9;
+    margin-bottom: 5px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+.balance-amount {
+    font-size: 28px;
+    font-weight: bold;
+    margin-bottom: 5px;
+    font-family: monospace;
+}
+.balance-sub { font-size: 12px; opacity: 0.8; }
+.balance-total-wallets {
+    position: absolute;
+    top: 15px;
+    right: 15px;
+    background: rgba(255,255,255,0.2);
+    padding: 5px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+}
+@media screen and (max-width: 480px) {
+    .balance-grid { grid-template-columns: 1fr; gap: 10px; }
+    .balance-card { padding: 15px; }
+    .balance-amount { font-size: 22px; }
+}
+</style>
+
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 15px;">
+    <h2 style="color: #4a5568;">📊 Dashboard</h2>
+    <div style="display: flex; gap: 10px;">
+        <a href="/contracts" class="btn" style="background: #6b46c1;">📝 Manuel CA Ekle</a>
+        <a href="/settings" class="btn" style="background: #6b46c1;">
+            <span style="font-size: 20px;"><%= activeNetwork?.icon || '🔵' %></span>
+            <%= activeNetwork?.name || 'Base' %>
+        </a>
+    </div>
+</div>
+
+<div class="balance-grid">
+    <div class="balance-card eth">
+        <div class="balance-total-wallets">👛 <%= totalBalances?.walletCount || 0 %> cüzdan</div>
+        <div class="balance-icon">🔷</div>
+        <div class="balance-label">Toplam ETH</div>
+        <div class="balance-amount"><%= parseFloat(totalBalances?.eth || 0).toFixed(4) %> ETH</div>
+        <div class="balance-sub">≈ $<%= (parseFloat(totalBalances?.eth || 0) * 3500).toFixed(2) %></div>
+    </div>
+    <div class="balance-card weth">
+        <div class="balance-total-wallets">👛 <%= totalBalances?.walletCount || 0 %> cüzdan</div>
+        <div class="balance-icon">💎</div>
+        <div class="balance-label">Toplam WETH</div>
+        <div class="balance-amount"><%= parseFloat(totalBalances?.weth || 0).toFixed(4) %> WETH</div>
+        <div class="balance-sub">≈ $<%= (parseFloat(totalBalances?.weth || 0) * 3500).toFixed(2) %></div>
+    </div>
+</div>
+
+<div class="stats">
+    <div class="stat-card"><h3>Toplam Cüzdan</h3><div class="stat-value"><%= walletCount || 0 %></div></div>
+    <div class="stat-card"><h3>Aktif NFT</h3><div class="stat-value"><%= activeNFTs || 0 %></div></div>
+    <div class="stat-card"><h3>Ücretli NFT</h3><div class="stat-value"><%= paidNFTs || 0 %></div></div>
+    <div class="stat-card"><h3>Max Gas</h3><div class="stat-value"><%= settings?.maxGasPrice || 50 %> Gwei</div></div>
+</div>
+
+<div class="desktop-only">
+    <div class="card">
+        <h3 style="margin-bottom: 20px;">📋 Son Tespit Edilen Free NFT'ler</h3>
+        <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Ağ</th><th>İsim</th><th>Free Mint</th><th>Arz</th><th>Durum</th><th>Mint Miktarı</th><th>İşlem</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% if (nfts && nfts.length > 0) { %>
+                        <% nfts.forEach(nft => { %>
+                            <tr id="nft-<%= nft._id %>">
+                                <td><span style="font-size: 18px;"><%= nft.networkIcon || '🔵' %></span> <%= nft.networkName || 'Base' %></td>
+                                <td><%= nft.name || 'Unknown' %></td>
+                                <td>
+                                    <% 
+                                    let maxPerWallet = nft.maxPerWallet;
+                                    let mintedPerWallet = parseInt(nft.mintedPerWallet) || 0;
+                                    let kalan = 0;
+                                    if (maxPerWallet === '∞' || !maxPerWallet || maxPerWallet === '0') { 
+                                    %>
+                                        <span style="color: #805ad5;">♾️ Sınırsız</span>
+                                    <% } else { 
+                                        kalan = parseInt(maxPerWallet) - mintedPerWallet;
+                                    %>
+                                        <span style="font-weight: bold; color: <%= kalan > 0 ? '#38a169' : '#718096' %>;"><%= mintedPerWallet %> / <%= maxPerWallet %></span><br>
+                                        <small style="color: #718096;">Kalan: <%= kalan > 0 ? kalan : 0 %></small>
+                                    <% } %>
+                                </td>
+                                <td><%= nft.mintedSupply || 0 %> / <%= nft.maxSupply || '∞' %></td>
+                                <td>
+                                    <span style="padding: 5px 10px; border-radius: 5px; background: <%= 
+                                        nft.status === 'completed' ? '#c6f6d5' : 
+                                        nft.status === 'minting' ? '#feebc8' : 
+                                        nft.status === 'paid' ? '#fbd38d' : 
+                                        nft.status === 'failed' ? '#fed7d7' : '#e2e8f0'
+                                    %>; color: <%= nft.status === 'paid' ? '#744210' : '#2d3748' %>;">
+                                        <%= nft.status === 'completed' ? '✅ Mintlendi' : 
+                                            nft.status === 'minting' ? '⚙️ Mintleniyor' : 
+                                            nft.status === 'paid' ? '💰 Ücretli' : 
+                                            nft.status === 'failed' ? '❌ Başarısız' : '⏳ Beklemede' %>
+                                    </span>
+                                </td>
+                                <td>
+                                    <% if (nft.status === 'detected' || nft.status === 'completed') { 
+                                        let maxQuantity = 100;
+                                        if (nft.maxPerWallet && nft.maxPerWallet !== '∞' && nft.maxPerWallet !== '0') {
+                                            maxQuantity = Math.min(100, parseInt(nft.maxPerWallet) - (parseInt(nft.mintedPerWallet) || 0));
+                                        }
+                                    %>
+                                        <input type="number" id="quantity-<%= nft._id %>" class="mint-quantity" min="1" max="<%= maxQuantity %>" value="1" style="width: 70px; padding: 8px; border: 2px solid #e2e8f0; border-radius: 5px;">
+                                    <% } else { %>
+                                        <span style="color: #718096;">-</span>
+                                    <% } %>
+                                </td>
+                                <td>
+                                    <% if (nft.status === 'detected' || nft.status === 'completed') { %>
+                                        <button onclick="mintNFT('<%= nft._id %>', '<%= nft.contractAddress %>', '<%= nft.chainId %>')" class="btn" style="background: #38a169; padding: 8px 15px;">🚀 Mintle</button>
+                                    <% } else { %>
+                                        <button class="btn" disabled style="background: #a0aec0;">Mintlenemez</button>
+                                    <% } %>
+                                </td>
+                            </tr>
+                        <% }) %>
+                    <% } else { %>
+                        <tr><td colspan="7" style="text-align: center; padding: 40px;">Henüz free NFT tespit edilmedi.</td></tr>
+                    <% } %>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="mobile-only">
+    <div class="card">
+        <h3 style="margin-bottom: 20px;">📱 Son NFT'ler</h3>
+        <% if (nfts && nfts.length > 0) { %>
+            <% nfts.forEach(nft => { %>
+                <div class="nft-card" id="mobile-nft-<%= nft._id %>">
+                    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
+                        <span style="font-size: 24px;"><%= nft.networkIcon || '🔵' %></span>
+                        <span style="font-weight: bold;"><%= nft.networkName || 'Base' %></span>
+                        <span style="margin-left: auto; padding: 5px 10px; border-radius: 5px; background: <%= 
+                            nft.status === 'completed' ? '#c6f6d5' : 
+                            nft.status === 'minting' ? '#feebc8' : 
+                            nft.status === 'paid' ? '#fbd38d' : 
+                            nft.status === 'failed' ? '#fed7d7' : '#e2e8f0'
+                        %>; color: <%= nft.status === 'paid' ? '#744210' : '#2d3748' %>; font-size: 11px;">
+                            <%= nft.status === 'completed' ? '✅' : nft.status === 'minting' ? '⚙️' : nft.status === 'paid' ? '💰' : nft.status === 'failed' ? '❌' : '⏳' %>
+                        </span>
+                    </div>
+                    <div style="font-size: 16px; font-weight: bold;"><%= nft.name || 'Unknown NFT' %></div>
+                    <div style="font-family: monospace; font-size: 11px; color: #718096; word-break: break-all; margin: 10px 0;"><%= nft.contractAddress || '-' %></div>
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+                        <span>Free Mint:</span>
+                        <span><strong>
+                            <% if (nft.maxPerWallet === '∞') { %> ♾️ Sınırsız
+                            <% } else { %> <%= parseInt(nft.mintedPerWallet) || 0 %> / <%= nft.maxPerWallet %> <% } %>
+                        </strong></span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 15px;">
+                        <span>Arz:</span>
+                        <span><strong><%= nft.mintedSupply || 0 %> / <%= nft.maxSupply || '∞' %></strong></span>
+                    </div>
+                    <% if (nft.status === 'detected' || nft.status === 'completed') { 
+                        let maxQuantity = 100;
+                        if (nft.maxPerWallet && nft.maxPerWallet !== '∞' && nft.maxPerWallet !== '0') {
+                            maxQuantity = Math.min(100, parseInt(nft.maxPerWallet) - (parseInt(nft.mintedPerWallet) || 0));
+                        }
+                    %>
+                        <div style="display: flex; gap: 10px; align-items: center;">
+                            <input type="number" id="mobile-quantity-<%= nft._id %>" class="mint-quantity" min="1" max="<%= maxQuantity %>" value="1" style="flex: 1; padding: 12px; border: 2px solid #e2e8f0; border-radius: 5px; font-size: 16px;">
+                            <button onclick="mintNFT('<%= nft._id %>', '<%= nft.contractAddress %>', '<%= nft.chainId %>')" class="btn" style="flex: 2; background: #38a169; padding: 12px;">🚀 Mintle</button>
+                        </div>
+                    <% } else { %>
+                        <button class="btn" disabled style="width: 100%; background: #a0aec0;">Mintlenemez</button>
+                    <% } %>
+                </div>
+            <% }) %>
+        <% } else { %>
+            <div style="text-align: center; padding: 40px; color: #718096;">Henüz free NFT tespit edilmedi.</div>
+        <% } %>
+    </div>
+</div>
+
+<script>
+async function mintNFT(nftId, contractAddress, chainId) {
+    const quantityInput = document.getElementById(`quantity-${nftId}`) || document.getElementById(`mobile-quantity-${nftId}`);
+    if (!quantityInput) { alert('Mint miktarı inputu bulunamadı!'); return; }
+    const quantity = parseInt(quantityInput.value);
+    if (!quantity || quantity < 1) { alert('Lütfen geçerli bir miktar girin (1-100 arası)!'); return; }
+    if (quantity > 100) { alert('Maksimum 100 adet mintlenebilir!'); return; }
+    if (!confirm(`🔄 ${quantity} adet NFT mintlemek istediğinize emin misiniz?\n\n📊 Bu işlem TÜM aktif cüzdanlarınızdan ${quantity}'er adet mint yapacak!\n💰 Gas ücretleri cüzdanlarınızdan düşülecek.`)) return;
+    const btn = event.target;
+    const originalText = btn.innerHTML;
+    btn.innerHTML = '⏳ Mintleniyor...';
+    btn.disabled = true;
+    try {
+        const response = await fetch('/scanner/mint', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ nftId, contractAddress, chainId: parseInt(chainId), quantity })
+        });
+        const data = await response.json();
+        if (data.success) {
+            alert(`✅ ${data.successCount} adet NFT başarıyla mintlendi!\n\n⛽ Toplam Gas: ${data.totalGas || '?'} Gwei\n👛 Kullanılan Cüzdan: ${data.walletsUsed || 0}`);
+            location.reload();
+        } else {
+            alert('❌ Mint hatası: ' + (data.error || 'Bilinmeyen hata'));
+            btn.innerHTML = originalText;
+            btn.disabled = false;
+        }
+    } catch (error) {
+        alert('❌ Bağlantı hatası: ' + error.message);
+        btn.innerHTML = originalText;
+        btn.disabled = false;
+    }
+}
+setTimeout(() => location.reload(), 30000);
+</script>
+
+<style>
+.mint-quantity:focus { border-color: #38a169 !important; outline: none; box-shadow: 0 0 0 3px rgba(56,161,105,0.1); }
+.mint-quantity:disabled { background: #f7fafc; cursor: not-allowed; }
+@media screen and (max-width: 480px) { .mint-quantity { width: 100% !important; margin-bottom: 10px !important; } }
+</style>

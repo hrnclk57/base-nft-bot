@@ -1,0 +1,13 @@
+<% layout('layouts/main') %>
+<%
+user = { authenticated: true }
+%>
+
+<div class="card" style="text-align: center; padding: 60px 20px;">
+    <span style="font-size: 64px; display: block; margin-bottom: 20px;">❌</span>
+    <h2 style="color: #e53e3e; margin-bottom: 20px;">Bir Hata Oluştu</h2>
+    <p style="color: #718096; margin-bottom: 30px; word-break: break-word;">
+        <%= error || 'Bilinmeyen bir hata oluştu.' %>
+    </p>
+    <a href="/admin/dashboard" class="btn">Dashboard'a Dön</a>
+</div>

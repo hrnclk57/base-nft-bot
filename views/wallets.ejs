@@ -1,0 +1,168 @@
+<% layout('layouts/main') %>
+<%
+user = { authenticated: true }
+%>
+
+<style>
+.wallet-name { font-size: 16px; font-weight: 600; color: #2d3748; margin-bottom: 5px; }
+.wallet-name-edit { display: flex; gap: 10px; align-items: center; }
+.wallet-name-input { flex: 1; padding: 8px 12px; border: 2px solid #e2e8f0; border-radius: 5px; font-size: 14px; }
+.wallet-name-input:focus { border-color: #0052FF; outline: none; }
+.wallet-name-badge { background: #e2e8f0; color: #4a5568; padding: 4px 8px; border-radius: 4px; font-size: 11px; }
+@media screen and (max-width: 480px) {
+    .wallet-name-edit { flex-direction: column; align-items: stretch; }
+    .wallet-name-input { width: 100%; }
+}
+</style>
+
+<div class="card">
+    <h2 style="margin-bottom: 20px; color: #4a5568;">👛 Cüzdan Yönetimi</h2>
+    <% if (locals.success) { %><div class="alert alert-success"><%= success %></div><% } %>
+    <% if (locals.error) { %><div class="alert alert-error"><%= error %></div><% } %>
+    <form action="/wallets/add" method="POST">
+        <div class="form-group">
+            <label>Private Key'ler (Her satıra bir tane)</label>
+            <textarea name="privateKeys" placeholder="0x123...&#10;0x456..." required></textarea>
+            <small style="color: #718096;">⚠️ Private key'ler şifrelenerek saklanır.</small>
+        </div>
+        <button type="submit" class="btn">Cüzdanları Ekle</button>
+    </form>
+</div>
+
+<div class="desktop-only">
+    <div class="card">
+        <h3 style="margin-bottom: 20px;">📋 Kayıtlı Cüzdanlar</h3>
+        <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr><th>İsim</th><th>Adres</th><th>Durum</th><th>Mint Sayısı</th><th>Son Mint</th><th>İşlemler</th></tr>
+                </thead>
+                <tbody>
+                    <% if (wallets && wallets.length > 0) { %>
+                        <% wallets.forEach(wallet => { %>
+                            <tr id="wallet-row-<%= wallet._id %>">
+                                <td>
+                                    <div class="wallet-name" id="wallet-name-<%= wallet._id %>">
+                                        <%= wallet.name || `Cüzdan ${wallet.address.substring(0,6)}` %>
+                                        <span class="wallet-name-badge">ID: <%= wallet._id.substring(0,4) %></span>
+                                    </div>
+                                    <div id="wallet-edit-<%= wallet._id %>" style="display: none;">
+                                        <form action="/wallets/rename/<%= wallet._id %>" method="POST" class="wallet-name-edit">
+                                            <input type="text" name="name" class="wallet-name-input" value="<%= wallet.name || '' %>" placeholder="Cüzdan adı" maxlength="30" required>
+                                            <button type="submit" class="btn" style="padding: 8px 15px; background: #38a169;">Kaydet</button>
+                                            <button type="button" class="btn" style="padding: 8px 15px; background: #718096;" onclick="cancelEdit('<%= wallet._id %>')">İptal</button>
+                                        </form>
+                                    </div>
+                                </td>
+                                <td><%= wallet.address ? wallet.address.substring(0,10) + '...' + wallet.address.substring(34) : '-' %></td>
+                                <td>
+                                    <span style="padding: 5px 10px; border-radius: 5px; background: <%= wallet.isActive ? '#c6f6d5' : '#fed7d7' %>; color: <%= wallet.isActive ? '#22543d' : '#742a2a' %>;">
+                                        <%= wallet.isActive ? 'Aktif' : 'Pasif' %>
+                                    </span>
+                                </td>
+                                <td><%= wallet.mintCount || 0 %></td>
+                                <td><%= wallet.lastMint ? new Date(wallet.lastMint).toLocaleDateString('tr-TR') : '-' %></td>
+                                <td>
+                                    <div style="display: flex; gap: 5px; flex-wrap: wrap;">
+                                        <button onclick="editName('<%= wallet._id %>')" class="btn" style="padding: 5px 10px; background: #805ad5;">✏️ İsim</button>
+                                        <form action="/wallets/toggle/<%= wallet._id %>" method="POST" style="display: inline;">
+                                            <button type="submit" class="btn" style="padding: 5px 10px; background: <%= wallet.isActive ? '#e53e3e' : '#38a169' %>;">
+                                                <%= wallet.isActive ? 'Pasif' : 'Aktif' %>
+                                            </button>
+                                        </form>
+                                        <form action="/wallets/delete/<%= wallet._id %>" method="POST" style="display: inline;" onsubmit="return confirm('Bu cüzdanı silmek istediğinize emin misiniz?');">
+                                            <button type="submit" class="btn btn-danger" style="padding: 5px 10px;">Sil</button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        <% }) %>
+                    <% } else { %>
+                        <tr><td colspan="6" style="text-align: center; padding: 40px;">Henüz cüzdan eklenmemiş.</td></tr>
+                    <% } %>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="mobile-only">
+    <div class="card">
+        <h3 style="margin-bottom: 20px;">📱 Cüzdanlar</h3>
+        <% if (wallets && wallets.length > 0) { %>
+            <% wallets.forEach(wallet => { %>
+                <div class="wallet-card" id="mobile-wallet-<%= wallet._id %>">
+                    <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 10px;">
+                        <div>
+                            <div style="font-weight: bold; font-size: 16px; margin-bottom: 5px;" id="mobile-wallet-name-<%= wallet._id %>">
+                                <%= wallet.name || `Cüzdan ${wallet.address.substring(0,6)}` %>
+                            </div>
+                            <span style="padding: 5px 10px; border-radius: 5px; background: <%= wallet.isActive ? '#c6f6d5' : '#fed7d7' %>; color: <%= wallet.isActive ? '#22543d' : '#742a2a' %>; font-size: 12px;">
+                                <%= wallet.isActive ? '● Aktif' : '○ Pasif' %>
+                            </span>
+                        </div>
+                        <span style="background: #e2e8f0; padding: 5px 10px; border-radius: 5px; font-size: 11px;">Mint: <%= wallet.mintCount || 0 %></span>
+                    </div>
+                    
+                    <div id="mobile-wallet-edit-<%= wallet._id %>" style="display: none; margin-bottom: 15px; padding: 15px; background: #f7fafc; border-radius: 8px;">
+                        <form action="/wallets/rename/<%= wallet._id %>" method="POST" style="display: flex; flex-direction: column; gap: 10px;">
+                            <input type="text" name="name" class="wallet-name-input" value="<%= wallet.name || '' %>" placeholder="Cüzdan adı girin" maxlength="30" required style="padding: 12px; border: 2px solid #e2e8f0; border-radius: 5px; font-size: 16px;">
+                            <div style="display: flex; gap: 10px;">
+                                <button type="submit" class="btn" style="flex: 1; background: #38a169; padding: 12px;">✅ Kaydet</button>
+                                <button type="button" class="btn" style="flex: 1; background: #718096; padding: 12px;" onclick="cancelEditMobile('<%= wallet._id %>')">❌ İptal</button>
+                            </div>
+                        </form>
+                    </div>
+                    
+                    <div class="wallet-address" style="background: #f7fafc; padding: 12px; border-radius: 8px; font-family: monospace; font-size: 12px; word-break: break-all; margin: 10px 0;">
+                        <%= wallet.address || '-' %>
+                    </div>
+                    
+                    <div style="display: flex; gap: 10px; margin-top: 15px; flex-wrap: wrap;">
+                        <button onclick="editNameMobile('<%= wallet._id %>')" class="btn" style="flex: 1; background: #805ad5; padding: 12px;">✏️ İsim</button>
+                        <form action="/wallets/toggle/<%= wallet._id %>" method="POST" style="flex: 1;">
+                            <button type="submit" class="btn" style="width: 100%; padding: 12px; background: <%= wallet.isActive ? '#e53e3e' : '#38a169' %>;">
+                                <%= wallet.isActive ? '🔴 Pasif' : '🟢 Aktif' %>
+                            </button>
+                        </form>
+                        <form action="/wallets/delete/<%= wallet._id %>" method="POST" style="flex: 1;" onsubmit="return confirm('Bu cüzdanı silmek istediğinize emin misiniz?');">
+                            <button type="submit" class="btn btn-danger" style="width: 100%; padding: 12px;">🗑️ Sil</button>
+                        </form>
+                    </div>
+                </div>
+            <% }) %>
+        <% } else { %>
+            <div style="text-align: center; padding: 60px 20px; color: #718096;">
+                <span style="font-size: 48px; display: block; margin-bottom: 20px;">👛</span>
+                <h3 style="margin-bottom: 10px;">Henüz Cüzdan Eklenmemiş</h3>
+                <p>Yukarıdaki formu kullanarak private key'lerinizi ekleyin.</p>
+            </div>
+        <% } %>
+    </div>
+</div>
+
+<script>
+function editName(walletId) {
+    document.getElementById(`wallet-name-${walletId}`).style.display = 'none';
+    document.getElementById(`wallet-edit-${walletId}`).style.display = 'block';
+}
+function cancelEdit(walletId) {
+    document.getElementById(`wallet-name-${walletId}`).style.display = 'block';
+    document.getElementById(`wallet-edit-${walletId}`).style.display = 'none';
+}
+function editNameMobile(walletId) {
+    const editElement = document.getElementById(`mobile-wallet-edit-${walletId}`);
+    if (editElement) editElement.style.display = 'block';
+    else alert('İsim düzenleme formu bulunamadı.');
+}
+function cancelEditMobile(walletId) {
+    document.getElementById(`mobile-wallet-edit-${walletId}`).style.display = 'none';
+}
+document.addEventListener('DOMContentLoaded', function() {
+    const urlParams = new URLSearchParams(window.location.search);
+    const success = urlParams.get('success');
+    const error = urlParams.get('error');
+    if (success) alert('✅ ' + decodeURIComponent(success));
+    if (error) alert('❌ ' + decodeURIComponent(error));
+});
+</script>

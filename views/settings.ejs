@@ -1,0 +1,281 @@
+<% layout('layouts/main') %>
+<%
+user = { authenticated: true }
+%>
+
+<style>
+.network-tab { display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 2px solid #e2e8f0; padding-bottom: 10px; flex-wrap: wrap; }
+.tab-btn { padding: 10px 20px; border: none; background: none; color: #718096; font-size: 16px; font-weight: 600; cursor: pointer; border-radius: 5px; }
+.tab-btn.active { background: #0052FF; color: white; }
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+.network-card { background: #f7fafc; border-radius: 10px; padding: 20px; margin-bottom: 15px; border: 2px solid #e2e8f0; }
+.network-card.active { border-color: #0052FF; background: #f0f7ff; }
+.network-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-wrap: wrap; gap: 10px; }
+.network-name { font-size: 18px; font-weight: bold; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.network-badge { padding: 5px 10px; border-radius: 5px; font-size: 12px; }
+.badge-active { background: #0052FF; color: white; }
+.badge-default { background: #e2e8f0; color: #4a5568; }
+.badge-testnet { background: #fed7d7; color: #742a2a; }
+.network-details { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; }
+.detail-item { background: white; padding: 10px; border-radius: 5px; }
+.detail-label { font-size: 12px; color: #718096; }
+.detail-value { font-size: 14px; font-weight: 500; word-break: break-all; }
+.icon-selector { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 5px; }
+.icon-option { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; font-size: 20px; border: 2px solid #e2e8f0; border-radius: 5px; cursor: pointer; }
+.icon-option.selected { border-color: #0052FF; background: #0052FF; color: white; }
+.test-result { margin-top: 10px; padding: 10px; border-radius: 5px; }
+.test-success { background: #c6f6d5; color: #22543d; }
+.test-error { background: #fed7d7; color: #742a2a; }
+.network-templates { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-bottom: 20px; }
+.template-item { background: #f7fafc; border: 2px solid #e2e8f0; border-radius: 10px; padding: 12px; text-align: center; cursor: pointer; }
+.template-item:hover { border-color: #0052FF; background: #f0f7ff; }
+.template-icon { font-size: 28px; margin-bottom: 5px; }
+.template-name { font-weight: 600; font-size: 14px; }
+.template-chain { font-size: 11px; color: #718096; }
+.testnet-badge { background: #fed7d7; color: #742a2a; padding: 2px 6px; border-radius: 4px; font-size: 10px; display: inline-block; margin-top: 5px; }
+.form-row { display: flex; gap: 15px; margin-bottom: 15px; }
+@media screen and (max-width: 480px) {
+    .form-row { flex-direction: column; }
+    .network-templates { grid-template-columns: 1fr 1fr; }
+    .tab-btn { flex: 1; padding: 12px 5px; font-size: 14px; }
+}
+</style>
+
+<div class="card">
+    <h2 style="margin-bottom: 20px; color: #4a5568;">⚙️ Bot Ayarları</h2>
+    
+    <% if (locals.success) { %><div class="alert alert-success"><%= success %></div><% } %>
+    <% if (locals.error) { %><div class="alert alert-error"><%= error %></div><% } %>
+    
+    <div class="network-tab">
+        <button class="tab-btn active" onclick="showTab('general')">🔧 Genel</button>
+        <button class="tab-btn" onclick="showTab('networks')">🌐 Ağlar</button>
+        <button class="tab-btn" onclick="showTab('templates')">📦 Şablonlar</button>
+        <button class="tab-btn" onclick="showTab('password')">🔐 Şifre</button>
+    </div>
+    
+    <div id="tab-general" class="tab-content active">
+        <form action="/settings/update" method="POST">
+            <h3>⛽ Gas Ayarları</h3>
+            <div class="form-group">
+                <label>Maksimum Gas Fiyatı (Gwei)</label>
+                <input type="number" name="maxGasPrice" value="<%= settings.maxGasPrice || 50 %>" step="1" min="1">
+            </div>
+            <div class="form-group">
+                <label style="display: flex; align-items: center;">
+                    <input type="checkbox" name="autoStopHighGas" <%= settings.autoStopHighGas ? 'checked' : '' %> style="width: auto; margin-right: 10px;">
+                    Yüksek Gas'ta Otomatik Durdur
+                </label>
+            </div>
+            <div class="form-group">
+                <label>Tarama Aralığı (ms)</label>
+                <input type="number" name="scanInterval" value="<%= settings.scanInterval || 5000 %>" step="1000" min="1000">
+            </div>
+            <div class="form-group">
+                <label style="display: flex; align-items: center;">
+                    <input type="checkbox" name="multiChainMint" <%= settings.multiChainMint ? 'checked' : '' %> style="width: auto; margin-right: 10px;">
+                    Multi-Chain Mint
+                </label>
+            </div>
+            <div class="form-group">
+                <label>Rapor Saklama Süresi (gün)</label>
+                <input type="number" name="reportRetention" value="<%= settings.reportRetention || 7 %>" min="1" max="90">
+            </div>
+            <button type="submit" class="btn">Kaydet</button>
+        </form>
+    </div>
+    
+    <div id="tab-networks" class="tab-content">
+        <h3>🌐 Aktif Ağ</h3>
+        <% if (activeNetwork) { %>
+        <div class="network-card active">
+            <div class="network-header">
+                <div class="network-name">
+                    <span style="font-size: 24px;"><%= activeNetwork.icon || '🔵' %></span>
+                    <%= activeNetwork.name %>
+                    <span class="network-badge badge-active">Aktif</span>
+                    <% if (activeNetwork.testnet) { %><span class="network-badge badge-testnet">Testnet</span><% } %>
+                </div>
+            </div>
+            <div class="network-details">
+                <div class="detail-item"><div class="detail-label">Chain ID</div><div class="detail-value"><%= activeNetwork.chainId %></div></div>
+                <div class="detail-item"><div class="detail-label">RPC</div><div class="detail-value"><%= activeNetwork.rpcUrl.substring(0,30) %>...</div></div>
+                <div class="detail-item"><div class="detail-label">Para</div><div class="detail-value"><%= activeNetwork.currency %></div></div>
+            </div>
+        </div>
+        <% } %>
+        
+        <h3 style="margin-top: 30px;">📡 Diğer Ağlar</h3>
+        <% if (networks && networks.length > 0) { %>
+            <% networks.filter(n => !n.isActive).forEach(network => { %>
+            <div class="network-card">
+                <div class="network-header">
+                    <div class="network-name">
+                        <span style="font-size: 24px;"><%= network.icon || '🔧' %></span>
+                        <%= network.name %>
+                        <% if (network.isDefault) { %><span class="network-badge badge-default">Varsayılan</span><% } %>
+                        <% if (network.testnet) { %><span class="network-badge badge-testnet">Testnet</span><% } %>
+                    </div>
+                    <form action="/settings/network/activate/<%= network.id %>" method="POST">
+                        <button type="submit" class="btn" style="background: #718096;">Aktifleştir</button>
+                    </form>
+                </div>
+                <% if (!network.isDefault) { %>
+                <form action="/settings/network/delete/<%= network.id %>" method="POST" style="margin-top: 15px;" onsubmit="return confirm('Bu ağı silmek istediğinize emin misiniz?');">
+                    <button type="submit" class="btn btn-danger">Sil</button>
+                </form>
+                <% } %>
+            </div>
+            <% }) %>
+        <% } %>
+        
+        <h3 style="margin-top: 30px;">➕ Özel Ağ Ekle</h3>
+        <form id="addNetworkForm" action="/settings/network/add" method="POST">
+            <div class="form-row">
+                <div class="form-group" style="flex:1;"><label>Ağ Adı *</label><input type="text" name="name" required></div>
+                <div class="form-group" style="flex:1;"><label>Chain ID *</label><input type="number" id="chainId" name="chainId" required></div>
+            </div>
+            <div class="form-group"><label>RPC URL *</label><input type="url" id="rpcUrl" name="rpcUrl" required></div>
+            <div class="form-row">
+                <div class="form-group"><label>API Key</label><input type="text" name="apiKey" placeholder="Opsiyonel"></div>
+                <div class="form-group"><label>Para Birimi</label><input type="text" name="currency" value="ETH"></div>
+            </div>
+            <div class="form-row">
+                <div class="form-group"><label>Block Time</label><input type="number" name="blockTime" value="2" step="0.1"></div>
+                <div class="form-group"><label>Renk</label><input type="color" name="color" class="color-picker" value="#808080"></div>
+            </div>
+            <div class="form-group">
+                <label>Simge</label>
+                <div class="icon-selector">
+                    <div class="icon-option" onclick="selectIcon(this)">🔵</div>
+                    <div class="icon-option" onclick="selectIcon(this)">💎</div>
+                    <div class="icon-option" onclick="selectIcon(this)">🟣</div>
+                    <div class="icon-option" onclick="selectIcon(this)">🟡</div>
+                    <div class="icon-option" onclick="selectIcon(this)">🔷</div>
+                    <div class="icon-option" onclick="selectIcon(this)">🔴</div>
+                    <div class="icon-option" onclick="selectIcon(this)">❄️</div>
+                    <div class="icon-option" onclick="selectIcon(this)">👻</div>
+                    <div class="icon-option" onclick="selectIcon(this)">⚡</div>
+                    <div class="icon-option" onclick="selectIcon(this)">🔮</div>
+                </div>
+                <input type="hidden" name="icon" id="selectedIcon" value="🔧">
+            </div>
+            <div class="form-group">
+                <label style="display: flex; align-items: center;">
+                    <input type="checkbox" name="testnet" style="width: auto; margin-right: 10px;"> Bu bir testnet ağı
+                </label>
+            </div>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                <button type="button" id="testRpcBtn" class="btn" style="background: #718096;">🔌 Test</button>
+                <button type="submit" id="submitBtn" class="btn" disabled>➕ Ekle</button>
+            </div>
+            <div id="testResult" style="margin-top: 15px;"></div>
+        </form>
+    </div>
+    
+    <div id="tab-templates" class="tab-content">
+        <h3>📦 Ağ Şablonları</h3>
+        <p style="color: #718096; margin-bottom: 20px;">Tek tıkla hazır ağ ekleyin.</p>
+        <div id="networkTemplates" class="network-templates"></div>
+        <div id="templateResult"></div>
+    </div>
+    
+    <div id="tab-password" class="tab-content">
+        <form action="/settings/password" method="POST">
+            <h3>🔐 Şifre Değiştir</h3>
+            <div class="form-group"><label>Mevcut Şifre</label><input type="password" name="currentPassword" required></div>
+            <div class="form-group"><label>Yeni Şifre</label><input type="password" name="newPassword" minlength="6" required></div>
+            <div class="form-group"><label>Yeni Şifre (Tekrar)</label><input type="password" name="confirmPassword" required></div>
+            <button type="submit" class="btn">Şifreyi Değiştir</button>
+        </form>
+    </div>
+</div>
+
+<script>
+function showTab(tabName) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    event.target.classList.add('active');
+    document.getElementById('tab-' + tabName).classList.add('active');
+    if (tabName === 'templates') setTimeout(() => loadNetworkTemplates(), 100);
+}
+function selectIcon(el) {
+    document.querySelectorAll('.icon-option').forEach(e => e.classList.remove('selected'));
+    el.classList.add('selected');
+    document.getElementById('selectedIcon').value = el.textContent;
+}
+async function loadNetworkTemplates() {
+    try {
+        const container = document.getElementById('networkTemplates');
+        if (!container) return;
+        container.innerHTML = '<div style="text-align:center;padding:20px;">🔄 Şablonlar yükleniyor...</div>';
+        const res = await fetch('/settings/network/templates');
+        if (!res.ok) throw new Error('HTTP hata: ' + res.status);
+        const templates = await res.json();
+        if (!templates || templates.length === 0) {
+            container.innerHTML = '<div style="text-align:center;padding:20px;color:#718096;">📭 Şablon bulunamadı.</div>';
+            return;
+        }
+        container.innerHTML = '';
+        templates.forEach(t => {
+            if (!t || !t.id) return;
+            const item = document.createElement('div');
+            item.className = 'template-item';
+            item.onclick = () => addNetworkFromTemplate(t.id);
+            item.innerHTML = `<div class="template-icon">${t.icon || '🔧'}</div><div class="template-name">${t.name || 'Bilinmeyen'}</div><div class="template-chain">Chain: ${t.chainId || '?'}</div>${t.testnet ? '<span class="testnet-badge">Testnet</span>' : ''}`;
+            container.appendChild(item);
+        });
+    } catch (error) {
+        console.error('Şablon hatası:', error);
+        const container = document.getElementById('networkTemplates');
+        if (container) container.innerHTML = '<div style="text-align:center;padding:20px;color:#e53e3e;">❌ Şablonlar yüklenemedi</div>';
+    }
+}
+async function addNetworkFromTemplate(id) {
+    if (!confirm('Bu ağı eklemek istediğinize emin misiniz?')) return;
+    const resultDiv = document.getElementById('templateResult');
+    if (resultDiv) resultDiv.innerHTML = '<div class="test-result" style="background:#e2e8f0;">🔄 Ağ ekleniyor...</div>';
+    try {
+        const res = await fetch('/settings/network/template/' + id, { method: 'POST', headers: { 'Content-Type': 'application/json' } });
+        const data = await res.json();
+        if (data.success) {
+            if (resultDiv) resultDiv.innerHTML = '<div class="test-result test-success">✅ ' + (data.message || 'Ağ eklendi') + '</div>';
+            setTimeout(() => location.reload(), 1500);
+        } else {
+            if (resultDiv) resultDiv.innerHTML = '<div class="test-result test-error">❌ ' + (data.error || 'Hata oluştu') + '</div>';
+        }
+    } catch (error) {
+        console.error('Şablon ekleme hatası:', error);
+        if (resultDiv) resultDiv.innerHTML = '<div class="test-result test-error">❌ ' + error.message + '</div>';
+    }
+}
+document.getElementById('testRpcBtn')?.addEventListener('click', async function() {
+    const rpcUrl = document.getElementById('rpcUrl').value;
+    const chainId = document.getElementById('chainId').value;
+    const btn = document.getElementById('submitBtn');
+    const result = document.getElementById('testResult');
+    if (!rpcUrl) { alert('Lütfen RPC URL girin!'); return; }
+    if (!chainId) { alert('Lütfen Chain ID girin!'); return; }
+    result.innerHTML = '<div class="test-result" style="background:#e2e8f0;">🔄 Test ediliyor...</div>';
+    btn.disabled = true;
+    try {
+        const res = await fetch('/settings/network/test', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ rpcUrl, chainId: parseInt(chainId) })
+        });
+        const data = await res.json();
+        if (data.success) {
+            result.innerHTML = '<div class="test-result test-success">✅ Bağlantı başarılı! (Chain ID: ' + data.chainId + ')</div>';
+            btn.disabled = false;
+        } else {
+            result.innerHTML = '<div class="test-result test-error">❌ ' + (data.error || 'Bağlantı hatası') + '</div>';
+            btn.disabled = true;
+        }
+    } catch (error) {
+        result.innerHTML = '<div class="test-result test-error">❌ ' + error.message + '</div>';
+        btn.disabled = true;
+    }
+});
+</script>

@@ -1,0 +1,11 @@
+{
+  "password": "",
+  "maxGasPrice": 50,
+  "isScanning": false,
+  "isMinting": false,
+  "autoStopHighGas": true,
+  "scanInterval": 5000,
+  "multiChainMint": false,
+  "reportRetention": 7,
+  "updatedAt": "2026-02-11T12:00:00.000Z"
+}

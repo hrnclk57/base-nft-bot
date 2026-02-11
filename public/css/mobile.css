@@ -1,0 +1,68 @@
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html { -webkit-text-size-adjust: 100%; -moz-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { overflow-x: hidden; width: 100%; position: relative; }
+
+@media screen and (max-width: 768px) {
+    .container { padding: 15px !important; width: 100% !important; max-width: 100% !important; }
+    .navbar { flex-direction: column !important; padding: 15px !important; gap: 15px !important; width: 100% !important; }
+    .nav-brand { font-size: 18px !important; }
+    .nav-links { display: flex !important; flex-wrap: wrap !important; justify-content: center !important; gap: 8px !important; width: 100% !important; }
+    .nav-link { padding: 8px 12px !important; font-size: 13px !important; white-space: nowrap !important; }
+    .stats { grid-template-columns: 1fr !important; gap: 12px !important; }
+    .stat-card { padding: 15px !important; margin-bottom: 0 !important; }
+    .stat-value { font-size: 26px !important; }
+    .card { padding: 20px !important; margin-bottom: 20px !important; border-radius: 12px !important; }
+    h2 { font-size: 1.3rem !important; } h3 { font-size: 1.1rem !important; }
+    .form-group { margin-bottom: 15px !important; }
+    .form-group input, .form-group select, .form-group textarea { padding: 12px !important; font-size: 16px !important; }
+    .btn { padding: 12px 20px !important; font-size: 15px !important; width: auto !important; min-width: 120px !important; }
+    .btn-group { display: flex !important; flex-direction: column !important; gap: 10px !important; }
+    .btn-group .btn { width: 100% !important; }
+}
+
+@media screen and (max-width: 480px) {
+    .desktop-only { display: none !important; }
+    .mobile-only { display: block !important; }
+    table:not(.exclude-mobile) { display: none !important; }
+    .nft-card, .wallet-card { background: white; border-radius: 12px; padding: 16px; margin-bottom: 16px; border: 1px solid #e2e8f0; box-shadow: 0 2px 4px rgba(0,0,0,0.02); }
+    .nft-card-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #f0f0f0; }
+    .nft-card-row:last-child { border-bottom: none; }
+    .nft-card-label { color: #718096; font-size: 13px; font-weight: 500; }
+    .nft-card-value { font-weight: 600; font-size: 13px; text-align: right; word-break: break-word; max-width: 60%; }
+    .wallets-table { display: none !important; }
+    .wallets-mobile { display: block !important; }
+    .wallet-address { background: #f7fafc; padding: 12px; border-radius: 8px; font-family: monospace; font-size: 13px; word-break: break-all; margin: 12px 0; border: 1px solid #e2e8f0; }
+    .wallet-actions { display: flex; gap: 10px; }
+    .wallet-actions form { flex: 1; }
+    .wallet-actions button { width: 100%; padding: 12px !important; font-size: 13px !important; }
+    .form-row { flex-direction: column !important; gap: 12px !important; }
+    .form-row .form-group { width: 100% !important; flex: none !important; }
+    .network-details { grid-template-columns: 1fr !important; gap: 8px !important; }
+    .btn { width: 100% !important; margin-bottom: 8px !important; }
+    button[type="submit"] { width: 100% !important; }
+    .network-header { flex-direction: column !important; align-items: flex-start !important; gap: 12px !important; }
+    .network-header form { width: 100% !important; }
+    .network-header button { width: 100% !important; }
+    .icon-selector { display: grid !important; grid-template-columns: repeat(4, 1fr) !important; gap: 8px !important; }
+    .icon-option { width: 100% !important; height: 50px !important; font-size: 20px !important; }
+    .network-tab { flex-wrap: wrap !important; gap: 8px !important; }
+    .tab-btn { flex: 1 1 calc(50% - 4px) !important; padding: 12px 5px !important; font-size: 13px !important; }
+    .dashboard-header { flex-direction: column !important; align-items: flex-start !important; gap: 12px !important; }
+    .dashboard-header a { width: 100% !important; text-align: center !important; }
+    .mint-quantity { width: 100% !important; margin-bottom: 10px !important; }
+    .balance-grid { grid-template-columns: 1fr !important; gap: 10px !important; }
+    .balance-card { padding: 15px !important; }
+    .balance-amount { font-size: 22px !important; }
+}
+
+@media screen and (max-width: 375px) {
+    .nav-link { flex: 1 1 calc(50% - 4px) !important; text-align: center !important; }
+    .icon-selector { grid-template-columns: repeat(3, 1fr) !important; }
+    h1, h2, h3 { word-break: break-word !important; font-size: 1.2em !important; }
+    .wallet-actions { flex-direction: column !important; }
+    .wallet-actions form { width: 100% !important; }
+}
+
+.mobile-only { display: none; }
+.desktop-only { display: block; }
+.table-responsive { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 0 -15px; padding: 0 15px; width: calc(100% + 30px); }

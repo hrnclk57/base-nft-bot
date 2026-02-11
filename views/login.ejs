@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Base NFT Mint Bot - Giriş</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #0052FF 0%, #0052FF 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .login-container {
+            background: white;
+            padding: 40px;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            width: 100%;
+            max-width: 400px;
+        }
+        h1 { color: #0052FF; text-align: center; margin-bottom: 30px; }
+        .form-group { margin-bottom: 20px; }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #4a5568;
+            font-weight: 600;
+        }
+        input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e2e8f0;
+            border-radius: 5px;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+        input:focus { border-color: #0052FF; outline: none; }
+        button {
+            width: 100%;
+            padding: 12px;
+            background: #0052FF;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        button:hover { background: #0041CC; transform: translateY(-2px); }
+        .error {
+            background: #fed7d7;
+            color: #742a2a;
+            padding: 12px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        .info {
+            text-align: center;
+            margin-top: 20px;
+            color: #718096;
+            background: #f7fafc;
+            padding: 15px;
+            border-radius: 5px;
+        }
+        .warning {
+            margin-top: 15px;
+            padding: 10px;
+            background: #fff3cd;
+            color: #856404;
+            border-radius: 5px;
+            font-size: 13px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-container">
+        <h1>Base NFT Mint Bot</h1>
+        
+        <% if (locals.error) { %>
+            <div class="error"><%= error %></div>
+        <% } %>
+        
+        <form action="/login" method="POST">
+            <div class="form-group">
+                <label>Şifre</label>
+                <input type="password" name="password" required placeholder="Şifrenizi girin" autofocus>
+            </div>
+            <button type="submit">Giriş Yap</button>
+        </form>
+        
+        <div class="info">
+            <div style="margin-bottom: 10px;">🔐 İlk Giriş Şifresi</div>
+            <div style="font-size: 24px; font-weight: bold; color: #0052FF;">admin</div>
+        </div>
+        
+        <div class="warning">
+            ⚠️ Güvenlik için giriş yaptıktan hemen sonra şifrenizi değiştirin!
+        </div>
+    </div>
+</body>
+</html>

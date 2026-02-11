@@ -1,0 +1,80 @@
+<% layout('layouts/main') %>
+<%
+user = { authenticated: true }
+%>
+
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 15px;">
+    <h2 style="color: #4a5568;">📊 Detaylı Raporlar</h2>
+    <a href="/settings" class="btn" style="background: #6b46c1;">⚙️ Ayarlar</a>
+</div>
+
+<% if (locals.success) { %><div class="alert alert-success"><%= success %></div><% } %>
+<% if (locals.error) { %><div class="alert alert-error"><%= error %></div><% } %>
+
+<div class="stats">
+    <div class="stat-card"><h3>Toplam Mint</h3><div class="stat-value"><%= stats.totalMints || 0 %></div></div>
+    <div class="stat-card"><h3>Başarı Oranı</h3><div class="stat-value">%<%= stats.successRate || 0 %></div></div>
+    <div class="stat-card"><h3>Başarılı</h3><div class="stat-value" style="color: #38a169;"><%= stats.successfulMints || 0 %></div></div>
+    <div class="stat-card"><h3>Başarısız</h3><div class="stat-value" style="color: #e53e3e;"><%= stats.failedMints || 0 %></div></div>
+</div>
+
+<div class="card">
+    <h3 style="margin-bottom: 15px;">📄 Rapor Oluştur</h3>
+    <form action="/reports/generate" method="POST" style="display: flex; gap: 15px; align-items: flex-end; flex-wrap: wrap;">
+        <div class="form-group" style="flex:1; min-width:200px;"><label>Başlangıç</label><input type="date" name="startDate" required></div>
+        <div class="form-group" style="flex:1; min-width:200px;"><label>Bitiş</label><input type="date" name="endDate" required></div>
+        <div class="form-group" style="flex:0.5; min-width:150px;"><label>Tip</label><select name="type"><option value="daily">Günlük</option><option value="weekly">Haftalık</option><option value="monthly">Aylık</option></select></div>
+        <button type="submit" class="btn" style="margin-bottom:20px;">Oluştur</button>
+    </form>
+</div>
+
+<div class="desktop-only">
+    <div class="card">
+        <h3 style="margin-bottom: 15px;">📚 Geçmiş Raporlar</h3>
+        <div class="table-responsive">
+            <table>
+                <thead><tr><th>Tarih</th><th>Tip</th><th>Mint</th><th>Hata</th><th>Ağ</th><th>İşlem</th></tr></thead>
+                <tbody>
+                    <% if (reports && reports.length > 0) { %>
+                        <% reports.forEach(r => { %>
+                            <tr>
+                                <td><%= new Date(r.generatedAt).toLocaleDateString('tr-TR') %></td>
+                                <td><span style="background:#e2e8f0;padding:5px 10px;border-radius:5px;"><%= r.type %></span></td>
+                                <td><%= r.data?.mintCount || 0 %></td>
+                                <td><%= r.data?.errorCount || 0 %></td>
+                                <td><%= r.data?.networkChanges || 0 %></td>
+                                <td><form action="/reports/delete/<%= r._id %>" method="POST"><button type="submit" class="btn btn-danger" style="padding:5px 10px;">Sil</button></form></td>
+                            </tr>
+                        <% }) %>
+                    <% } else { %>
+                        <tr><td colspan="6" style="text-align:center;padding:40px;">Henüz rapor yok.</td></tr>
+                    <% } %>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="mobile-only">
+    <div class="card">
+        <h3 style="margin-bottom: 15px;">📱 Geçmiş Raporlar</h3>
+        <% if (reports && reports.length > 0) { %>
+            <% reports.forEach(r => { %>
+                <div class="nft-card">
+                    <div style="display:flex;justify-content:space-between;margin-bottom:10px;">
+                        <span style="font-weight:bold;"><%= new Date(r.generatedAt).toLocaleDateString('tr-TR') %></span>
+                        <span style="background:#e2e8f0;padding:5px 10px;border-radius:5px;"><%= r.type %></span>
+                    </div>
+                    <div style="display:flex;justify-content:space-between;margin-bottom:10px;">
+                        <span>Mint: <strong><%= r.data?.mintCount || 0 %></strong></span>
+                        <span>Hata: <strong><%= r.data?.errorCount || 0 %></strong></span>
+                        <span>Ağ: <strong><%= r.data?.networkChanges || 0 %></strong></span>
+                    </div>
+                    <form action="/reports/delete/<%= r._id %>" method="POST"><button type="submit" class="btn btn-danger" style="width:100%;">Raporu Sil</button></form>
+                </div>
+            <% }) %>
+        <% } else { %>
+            <div style="text-align:center;padding:40px;">Henüz rapor yok.</div>
+        <% } %>
+    </div>
+</div>
